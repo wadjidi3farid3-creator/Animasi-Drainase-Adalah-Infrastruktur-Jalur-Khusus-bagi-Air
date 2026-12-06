@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Drainase — Jalur Khusus bagi Air (Animasi Interaktif)</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#141d30; --line:#26aunderline355;
+  }
+  :root{
+    --bg:#0b1220; --card:#141d30; --line:#25344b;
+    --tx:#e5eefb; --mut:#92a7c6; --acc:#4cc2ff;
+    --amber:#ffb454; --red:#ff5063; --grn:#42d392;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;display:flex;flex-direction:column;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--tx);
+    background:
+      radial-gradient(1100px 700px at 12% -10%, #1c2d4b 0%, transparent 60%),
+      radial-gradient(900px 650px at 108% 8%, #10323b 0%, transparent 55%),
+      var(--bg);
+  }
+  header{padding:22px 26px 6px;max-width:1420px;margin:0 auto;width:100%}
+  h1{margin:0;font-size:clamp(21px,3vw,30px);letter-spacing:.2px}
+  h1 em{font-style:normal;background:linear-gradient(90deg,#53c1ff,#9ae7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mut);margin:7px 0 0;font-size:14.5px;max-width:860px;line-height:1.55}
+  main{flex:1;display:flex;gap:16px;padding:14px 26px 10px;max-width:1420px;margin:0 auto;width:100%;flex-wrap:wrap;align-items:flex-start}
+  .stage-wrap{flex:1 1 640px;min-width:320px}
+  #stage{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.5),0 0 0 1px var(--line)}
+  canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;background:#0a0f1a}
+  #vignette{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;
+    box-shadow:inset 0 0 110px 34px rgba(255,40,60,.5)}
+  #vignette.on{opacity:1;animation:vpulse 1.3s ease-in-out infinite}
+  @keyframes vpulse{50%{opacity:.4}}
+  #bigAlert{position:absolute;top:12px;left:50%;transform:translateX(-50%) translateY(-140%);
+    background:linear-gradient(180deg,#c81028,#8f0a1d);border:1px solid #ff7a8a;color:#fff;
+    padding:10px 18px;border-radius:14px;text-align:center;box-shadow:0 8px 30px rgba(200,16,40,.45);
+    transition:transform .45s cubic-bezier(.2,1.2,.3,1);max-width:92%}
+  #bigAlert.on{transform:translateX(-50%) translateY(0)}
+  #bigAlert b{font-size:16px;display:block}
+  #bigAlert span{font-size:12.5px;opacity:.92}
+  #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(130%);
+    background:rgba(10,16,28,.92);border:1px solid var(--line);color:var(--tx);
+    padding:9px 16px;border-radius:12px;font-size:13px;transition:transform .4s,opacity .4s;opacity:0;
+    box-shadow:0 8px 26px rgba(0,0,0,.5);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .hintbar{margin-top:10px;color:var(--mut);font-size:13px;text-align:center;line-height:1.6}
+  .hintbar b{color:var(--tx)}
+  .panel{flex:1 1 330px;min-width:300px;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 17px}
+  .card h2{margin:0 0 12px;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut);font-weight:700}
+  label.sl{display:block;font-size:14px;margin-bottom:4px}
+  .sl .val{float:right;color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--acc);margin:8px 0 2px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:11px;
+    background:#1a2740;color:var(--tx);padding:9px 13px;transition:.18s}
+  button:hover{background:#22344f;transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  #btnDrain{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:14.5px;padding:11px 14px;margin-top:10px}
+  #btnDrain .st{font-weight:800;font-size:12px;letter-spacing:1px;padding:3px 9px;border-radius:8px;background:#39212b;color:#ff8595;border:1px solid #ff8595}
+  #btnDrain.on{border-color:var(--grn);box-shadow:0 0 0 1px var(--grn),0 6px 24px rgba(66,211,146,.18)}
+  #btnDrain.on .st{background:rgba(66,211,146,.16);color:var(--grn);border-color:var(--grn)}
+  .btnrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .btnrow button{flex:1;font-size:13px;padding:8px 6px}
+  .stats .row{display:flex;justify-content:space-between;align-items:center;padding:7px 2px;border-bottom:1px dashed #223049;font-size:14px}
+  .stats .row:last-child{border-bottom:none}
+  .stats .v{font-weight:800;font-variant-numeric:tabular-nums;color:#cfe3ff}
+  #stStatus{font-weight:800;font-size:12px;letter-spacing:1px;padding:3px 10px;border-radius:8px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--mut)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(255,255,255,.25)}
+  .q{margin:0 0 10px;padding:9px 12px;border-left:3px solid #30405e;background:rgba(255,255,255,.02);
+    border-radius:0 10px 10px 0;font-size:13.5px;line-height:1.6;opacity:.5;transition:.4s;color:#c9d8ee}
+  .q b{color:#fff}
+  .q.active{opacity:1;border-left-color:var(--acc);background:rgba(76,194,255,.09);color:#eef6ff}
+  .q .no{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;
+    background:#24355a;font-size:11px;font-weight:800;margin-right:7px;color:#9fc6ff}
+  .q.active .no{background:var(--acc);color:#04121f}
+  footer{color:var(--mut);font-size:12.5px;text-align:center;padding:10px 20px 22px;line-height:1.7}
+  footer b{color:#b9cdf0}
+  @media(max-width:900px){ .panel{flex:1 1 100%} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💧 Drainase — <em>Infrastruktur Jalur Khusus bagi Air</em></h1>
+    <p class="sub">Animasi interaktif daerah aliran sungai: hujan jatuh di <b>bukit</b> (hulu), mengalir melalui <b>lembah</b>, menuju <b>cekungan</b> permukiman — lalu <b>drainase existing</b> membawanya ke sungai (hilir). Turunkan intensitas hujan, matikan saluran, gali jalurmu sendiri… dan lihat kapan air mulai <i>mencari ruangnya sendiri</i>.</p>
+</header>
+
+<main>
+  <section class="stage-wrap">
+    <div id="stage">
+      <canvas id="cv" width="960" height="544"></canvas>
+      <div id="vignette"></div>
+      <div id="bigAlert"><b id="alertTitle">🚨 BANJIR! Air menemukan ruangnya sendiri</b><span id="alertSub">Nyalakan 🛣️ saluran drainase — atau gali jalur dari genangan menuju sungai (hilir)</span></div>
+      <div id="toast"></div>
+    </div>
+    <div class="hintbar">🖱️ <b>Klik &amp; geser pada peta</b> untuk menggali saluran buatan sendiri · <b>D</b> drainase · <b>R</b> reset · <b>Spasi</b> jeda</div>
+  </section>
+
+  <aside class="panel">
+    <div class="card">
+      <h2>⚙️ Kendali Simulasi</h2>
+      <label class="sl">Intensitas Hujan <span class="val" id="rainVal">60%</span>
+        <input type="range" id="rain" min="0" max="100" value="60" step="1">
+      </label>
+      <button id="btnDrain">🛣️ Saluran Drainase <span class="st">⚠ OFF</span></button>
+      <div class="btnrow">
+        <button id="btnPause" title="Spasi">⏸️ Jeda</button>
+        <button id="btnReset" title="R">🔄 Reset</button>
+        <button id="btnRand">🎲 Acak Medan</button>
+      </div>
+    </div>
+
+    <div class="card stats">
+      <h2>📊 Statistik Hidrologi</h2>
+      <div class="row"><span>🌊 Tersalurkan ke hilir</span><span class="v" id="stDeliv">0 m³</span></div>
+      <div class="row"><span>💦 Air tergenang di daratan</span><span class="v" id="stPool">0 m³</span></div>
+      <div class="row"><span>🏠 Rumah terendam</span><span class="v" id="stHouse">0/6</span></div>
+      <div class="row"><span>🌀 Status daerah aliran</span><span id="stStatus">NORMAL</span></div>
+      <div class="legend">
+        <span><i style="background:#bcb97b"></i>daratan rendah</span>
+        <span><i style="background:#686a52"></i>daratan tinggi (hulu)</span>
+        <span><i style="height:3px;margin-top:4px;background:#5e4014"></i>garis kontur 0,25 m</span>
+        <span><i style="background:#2e4c74"></i>genangan/banjir</span>
+        <span><i style="background:#36564e"></i>drainase existing</span>
+        <span><i style="background:#98a0a6"></i>saluran drainase (beton)</span>
+        <span><i style="background:#3b78c9"></i>sungai (hilir)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📖 Inti Pesan</h2>
+      <p class="q" data-s="1"><span class="no">1</span>Drainase bukan sekadar saluran pembuangan, melainkan <b>infrastruktur jalur khusus bagi air</b>.</p>
+      <p class="q" data-s="2"><span class="no">2</span>Aliran air <b>memerlukan jalur terarah</b>.</p>
+      <p class="q" data-s="3"><span class="no">3</span>Ketiadaan jalur yang memadai memaksa air <b>mencari ruangnya sendiri</b> — berujung pada genangan dan banjir.</p>
+      <p class="q" data-s="4"><span class="no">4</span>Drainase berfungsi mengatur <b>tata tertib aliran air</b> agar dapat menuju hilir.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>Media pembelajaran interaktif · <b>drainase = tata kelola aliran air</b>, bukan sekadar saluran pembuangan · ubah hujan, hidup-matikan saluran, gali jalurmu sendiri dan lihat air memilih jalurnya.</footer>
+
+<script>
+/*__SIMCORE_START__*/
+const SimCore = (() => {
+"use strict";
+// ===================== KONFIGURASI =====================
+const GW = 120, GH = 68;          // ukuran grid (sel)
+const CELL = 8;                   // px per sel
+const CELL_AREA = 4;              // m² per sel
+const RIVER0 = GW - 8;            // kolom awal sungai (tepi kanan)
+const RIVER_BED = -0.25;          // elevasi dasar sungai (m)
+const H_MIN_LAND = 0.30;          // elevasi minimum daratan
+const H_BED_MIN = -0.05;          // elevasi minimum dasar saluran/galian
+const W_CAP = 1.20;               // kedalaman air maksimum per sel (m)
+const FLOW_K = 0.25;              // koefisien aliran antar sel
+const PASSES = 10;                // iterasi aliran per frame
+const RAIN_COEF = 0.0187;          // m³/s pada intensitas 100%
+const NOISE_AMP = 0.55;           // amplitudo ketaksengajaan alam
+const POOL_W = 0.02;              // ambang air terhitung genangan
+const BANJIR_VOL = 420;           // m³ -> status banjir
+const BANJIR_DEPTH = 0.35;        // m (di cekungan utama) -> banjir
+const HOUSE_SUB_DEPTH = 0.08;
+
+// ---- LANDFORM TERANCANG: bukit, lembah, cekungan ----
+const BASIN  = { x:50, y:34, r:17, rInf:26, depth:1.08 };        // cekungan (permukiman)
+const HILLS  = [                                                  // bukit-bukit (hulu)
+  { x:14, y:12, r:14, amp:1.30, n:'Bukit Hulu' },
+  { x:18, y:56, r:13, amp:1.05, n:'Bukit Selatan' },
+  { x:72, y:9,  r:11, amp:0.85, n:'Bukit Timur' }
+];
+const VALLEY = [ [0,33],[10,33],[20,32],[30,31.5],[38,30] ];      // lembah -> bermuara ke cekungan
+const VAL_DEPTH = 0.55, VAL_W = 6;
+const HOUSE_PLOTS = [[46,39],[53,30],[58,41],[44,28]];             // kavling permukiman di cekungan
+
+// ---- DRAINASE EXISTING (alami, selalu ada, kapasitas terbatas) ----
+// Kali Utara   : memutar di utara cekungan, langsung menuju sungai
+// Kali Selatan : dari Bukit Selatan, bermuara ke tepi cekungan (inflow)
+// Kali Timur   : dari Bukit Timur, langsung menuju sungai
+// Kali Cekungan: outlet kecil satu-satunya dari cekungan -> sungai
+//                (sempit & landai = kapasitas terbatas: cukup untuk hujan
+//                 ringan, kewalahan saat hujan lebat)
+const STREAMS = [
+  { pts:[ [2,24],[12,22],[24,20],[36,16],[48,12],[60,12],[72,16],[84,24],[96,31],[107,37],[115,42],[119,44] ], r:1.5, fall:0.0016, depth:0.16, start:0.20 },
+  { pts:[ [14,60],[24,56],[34,50],[42,44] ],                                                 r:1.5, fall:0.0016, depth:0.16, start:0.20 },
+  { pts:[ [74,17],[79,26],[84,34],[92,38],[101,41],[112,44],[118,45] ],                      r:1.5, fall:0.0016, depth:0.16, start:0.20 },
+  { pts:[ [50,34],[57,36],[65,38],[74,41],[84,43],[94,45],[104,46],[113,48],[118,48] ],      r:1.3, fall:0.0030, depth:0.14, start:0.20 }
+];
+
+// ---- SALURAN DRAINASE (rekayasa: kolektor baru + normalisasi kali) ----
+const PATHS = [
+  [ [3,33],[12,33],[22,32],[32,31.5],[42,32],[50,33.5],[58,36],[70,39],[82,42],[94,45],[106,47],[113,49],[119,50] ],
+  [ [2,24],[12,22],[24,20],[36,16],[48,12],[60,12],[72,16],[84,24],[96,31],[107,37],[115,42],[119,44] ],
+  [ [74,17],[79,26],[84,34],[92,38],[101,41],[112,44],[118,45] ]
+];
+const BED_FALL = 0.0075;
+const DIG_DEPTH = 0.10;
+const DIG_MAX = 1.05;
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+// ===================== RNG & NOISE =====================
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeNoise(seed){
+  const r = mulberry32(((seed|0) * 2654435761) >>> 0 || 7);
+  const P = 256, perm = new Uint8Array(P), vals = new Float32Array(P);
+  for (let i=0;i<P;i++){ perm[i]=i; vals[i]=r(); }
+  for (let i=P-1;i>0;i--){ const j=(r()*(i+1))|0; const t=perm[i]; perm[i]=perm[j]; perm[j]=t; }
+  function fade(t){ return t*t*(3-2*t); }
+  function h2(x,y){ return vals[perm[(x + perm[y & 255]) & 255]]; }
+  function n2(x,y){
+    const xi=Math.floor(x), yi=Math.floor(y);
+    const xf=x-xi, yf=y-yi;
+    const v00=h2(xi,yi), v10=h2(xi+1,yi), v01=h2(xi,yi+1), v11=h2(xi+1,yi+1);
+    const u=fade(xf), v=fade(yf);
+    return lerp(lerp(v00,v10,u), lerp(v01,v11,u), v);
+  }
+  function fbm(x,y){
+    let a=1, f=1, s=0, n=0;
+    for (let o=0;o<3;o++){ s += a*n2(x*f, y*f); n += a; a *= 0.5; f *= 2.03; }
+    return s/n;   // 0..1
+  }
+  return { n2, fbm };
+}
+
+// ===================== MEDAN: BUKIT + LEMBAH + CEKUNGAN =====================
+function genTerrain(seed){
+  const N = makeNoise(seed);
+  const h = new Float32Array(GW*GH);
+  const vp = [];
+  for (let k=0;k<VALLEY.length-1;k++){
+    const x0=VALLEY[k][0], y0=VALLEY[k][1], x1=VALLEY[k+1][0], y1=VALLEY[k+1][1];
+    const len = Math.hypot(x1-x0,y1-y0), steps = Math.max(1, Math.ceil(len/0.5));
+    for (let s=0;s<steps;s++) vp.push([lerp(x0,x1,s/steps), lerp(y0,y1,s/steps)]);
+  }
+  vp.push([VALLEY[VALLEY.length-1][0], VALLEY[VALLEY.length-1][1]]);
+  for (let y=0;y<GH;y++){
+    for (let x=0;x<GW;x++){
+      let v = 2.35*(1 - x/(GW-1)) + 0.55;              // lereng utama hulu -> hilir
+      v += (N.fbm(x*0.05, y*0.05) - 0.5) * NOISE_AMP;  // ketaksengajaan alam
+      for (let b=0;b<HILLS.length;b++){                // bukit (Gaussian)
+        const hl = HILLS[b];
+        const dx = x-hl.x, dy = y-hl.y;
+        const d = Math.sqrt(dx*dx+dy*dy);
+        if (d < hl.r*1.7) v += hl.amp * Math.exp(-(d/hl.r)*(d/hl.r)*2.2);
+      }
+      { // lembah: palung memanjang, bermuara ke cekungan
+        let dmin = 1e9;
+        for (let s=0;s<vp.length;s++){
+          const dx = x-vp[s][0], dy = y-vp[s][1];
+          const d = dx*dx+dy*dy;
+          if (d < dmin) dmin = d;
+        }
+        dmin = Math.sqrt(dmin);
+        if (dmin < VAL_W*2.4) v -= VAL_DEPTH * Math.exp(-(dmin/VAL_W)*(dmin/VAL_W));
+      }
+      { // cekungan: mangkuk -> bak genangan (drainase existing tak memadai)
+        const dx = x-BASIN.x, dy = y-BASIN.y;
+        const d = Math.sqrt(dx*dx+dy*dy);
+        if (d < BASIN.rInf){
+          const q = d/BASIN.rInf;
+          v -= Math.exp(-q*q*3.0) * BASIN.depth;
+        }
+        // undakan tanah permukiman: rumah hanya terendam genangan sungguhan
+        for (let p=0;p<HOUSE_PLOTS.length;p++){
+          const px = x-HOUSE_PLOTS[p][0], py = y-HOUSE_PLOTS[p][1];
+          const pd = Math.sqrt(px*px+py*py);
+          if (pd < 3) v += 0.10 * Math.exp(-(pd/1.2)*(pd/1.2));
+        }
+      }
+      if (x >= RIVER0) v = RIVER_BED;
+      else if (v < H_MIN_LAND) v = H_MIN_LAND;
+      h[y*GW+x] = v;
+    }
+  }
+  return h;
+}
+
+// ===================== PROFIL DASAR BERGRADING =====================
+function samplePath(path){
+  const pts = [];
+  for (let k=0;k<path.length-1;k++){
+    const x0 = path[k][0], y0 = path[k][1], x1 = path[k+1][0], y1 = path[k+1][1];
+    const len = Math.hypot(x1-x0, y1-y0), steps = Math.max(1, Math.ceil(len/0.5));
+    for (let s=0;s<steps;s++) pts.push([lerp(x0,x1,s/steps), lerp(y0,y1,s/steps)]);
+  }
+  pts.push([path[path.length-1][0], path[path.length-1][1]]);
+  return pts;
+}
+function gradedBed(pts, hsAt, startDepth, minDepth, fall, floor){
+  const bd = new Float32Array(pts.length);
+  bd[0] = hsAt(pts[0][0], pts[0][1]) - startDepth;
+  if (bd[0] < floor) bd[0] = floor;
+  for (let k=1;k<pts.length;k++){
+    const hs = hsAt(pts[k][0], pts[k][1]);
+    bd[k] = Math.min(hs - minDepth, bd[k-1] - fall);
+    if (bd[k] < floor) bd[k] = floor;
+  }
+  return bd;
+}
+// muara cabang ke jalur utama (dilewati bila ujungnya jauh dari jalur utama)
+function joinToMain(pts, bd, mainPts, mainBd, fall){
+  const ex = pts[pts.length-1][0], ey = pts[pts.length-1][1];
+  let jBed = -0.10, jd = 1e9;
+  for (let k=0;k<mainPts.length;k++){
+    const d = (mainPts[k][0]-ex)*(mainPts[k][0]-ex) + (mainPts[k][1]-ey)*(mainPts[k][1]-ey);
+    if (d < jd){ jd = d; jBed = mainBd[k]; }
+  }
+  if (jd > 36) return;                       // bukan muara sungguhan -> abaikan
+  const floorBed = jBed + 0.02;
+  for (let k=pts.length-1;k>=0;k--){
+    if (bd[k] < floorBed){
+      bd[k] = floorBed;
+      if (k > 0 && bd[k-1] < bd[k] + fall) bd[k-1] = bd[k] + fall;
+    }
+  }
+}
+
+// ===================== DRAINASE EXISTING =====================
+function carveStreams(h){
+  const mask = new Float32Array(GW*GH);
+  const hsAt = (x,y) => h[Math.round(clamp(y,0,GH-1))*GW + Math.round(clamp(x,0,GW-1))];
+  const allPts = [], allBeds = [];
+  for (let s=0;s<STREAMS.length;s++){
+    const pts = samplePath(STREAMS[s].pts);
+    const bd = gradedBed(pts, hsAt, STREAMS[s].start, STREAMS[s].depth, STREAMS[s].fall, -0.05);
+    allPts.push(pts); allBeds.push(bd);
+  }
+  const mainPts = allPts[0];
+  for (let s=1;s<STREAMS.length;s++) joinToMain(allPts[s], allBeds[s], mainPts, allBeds[0], STREAMS[s].fall);
+  for (let s=0;s<STREAMS.length;s++){
+    const pts = allPts[s], bd = allBeds[s], SR = STREAMS[s].r;
+    for (let k=0;k<pts.length;k++){
+      const cx = Math.round(pts[k][0]), cy = Math.round(pts[k][1]);
+      const R = Math.ceil(SR);
+      for (let dy=-R;dy<=R;dy++) for (let dx=-R;dx<=R;dx++){
+        const x = cx+dx, y = cy+dy;
+        if (x<0||y<0||x>=GW||y>=GH) continue;
+        const d = Math.sqrt(dx*dx+dy*dy);
+        if (d > SR) continue;
+        const i = y*GW+x;
+        const m = 1 - d/SR;
+        if (bd[k] < h[i]) h[i] -= m*(h[i] - bd[k]);
+        if (m > mask[i]) mask[i] = m;
+      }
+    }
+  }
+  return mask;
+}
+
+// ===================== SALURAN DRAINASE (rekayasa) =====================
+function makeChannel(hBase){
+  const mask = new Float32Array(GW*GH);
+  const bed = new Float32Array(GW*GH);
+  const hsAt = (x,y) => hBase[Math.round(clamp(y,0,GH-1))*GW + Math.round(clamp(x,0,GW-1))];
+  const allPts = [], allBeds = [];
+  for (let s=0;s<PATHS.length;s++){
+    const pts = samplePath(PATHS[s]);
+    const bd = gradedBed(pts, hsAt, 0.45, 0.10, BED_FALL, -0.10);
+    allPts.push(pts); allBeds.push(bd);
+  }
+  const mainPts = allPts[0];
+  for (let s=1;s<PATHS.length;s++) joinToMain(allPts[s], allBeds[s], mainPts, allBeds[0], BED_FALL);
+  for (let s=0;s<PATHS.length;s++){
+    const pts = allPts[s], bd = allBeds[s];
+    for (let k=0;k<pts.length;k++){
+      const cx = Math.round(pts[k][0]), cy = Math.round(pts[k][1]);
+      for (let dy=-3;dy<=3;dy++) for (let dx=-3;dx<=3;dx++){
+        const x = cx+dx, y = cy+dy;
+        if (x<0||y<0||x>=GW||y>=GH) continue;
+        const d = Math.sqrt(dx*dx+dy*dy);
+        if (d > 2.0) continue;
+        const i = y*GW+x;
+        const v = 1 - d/2.0;
+        if (v > mask[i]){ mask[i] = v; bed[i] = bd[k]; }
+      }
+    }
+  }
+  return { mask, bed };
+}
+
+// ===================== STATE =====================
+function snapHouse(h, streamMask, tx, ty){
+  let best = [tx,ty], bs = -1e9;
+  for (let dy=-7;dy<=7;dy++) for (let dx=-7;dx<=7;dx++){
+    const x = tx+dx, y = ty+dy;
+    if (x < 2 || y < 2 || x >= RIVER0-6 || y >= GH-2) continue;
+    const i = y*GW+x;
+    if (streamMask[i] > 0.15) continue;
+    const sl = (h[i]-h[i+1]) + (h[i]-h[i+GW]);
+    if (sl > bs){ bs = sl; best = [x,y]; }
+  }
+  return best;
+}
+function create(seed){
+  seed = (seed|0) || 7;
+  const hBase = genTerrain(seed);
+  const streamMask = carveStreams(hBase);
+  const ch = makeChannel(hBase);
+  const houses = [HOUSE_PLOTS[0],HOUSE_PLOTS[1],HOUSE_PLOTS[2],HOUSE_PLOTS[3],
+                  snapHouse(hBase, streamMask, 95,30), snapHouse(hBase, streamMask, 88,52)];
+  const S = {
+    seed,
+    hBase,
+    dug: new Float32Array(GW*GH),
+    streamMask,
+    chMask: ch.mask,
+    chBed: ch.bed,
+    w: new Float32Array(GW*GH),
+    nw: new Float32Array(GW*GH),
+    h: new Float32Array(GW*GH),
+    carve: 0, drainOn: false,
+    rain: 60,
+    delivered: 0, overflowed: 0,
+    t: 0, dirty: true,
+    rng: mulberry32((seed*941 + 77) >>> 0),
+    houses,
+    basin: BASIN
+  };
+  rebuildH(S);
+  return S;
+}
+function rebuildH(S){
+  const n = GW*GH;
+  for (let i=0;i<n;i++){
+    let v = S.hBase[i] - S.dug[i];
+    const cm = S.carve * S.chMask[i];
+    if (cm > 0){
+      const bed = S.chBed[i];
+      if (bed < v) v -= cm*(v - bed);
+    }
+    const x = i % GW;
+    if (x >= RIVER0) v = RIVER_BED;
+    else if (v < H_BED_MIN) v = H_BED_MIN;
+    S.h[i] = v;
+  }
+  S.dirty = true;
+}
+function setDrain(S, on){ S.drainOn = !!on; }
+function setRain(S, r){ S.rain = clamp(r, 0, 100); }
+
+function dig(S, gx, gy){
+  const r = 2.2;
+  const cx = Math.round(gx), cy = Math.round(gy);
+  for (let dy=-3;dy<=3;dy++) for (let dx=-3;dx<=3;dx++){
+    const x = cx+dx, y = cy+dy;
+    if (x<0||y<0||x>=GW||y>=GH||x>=RIVER0) continue;
+    const d = Math.sqrt(dx*dx+dy*dy);
+    if (d > r) continue;
+    const i = y*GW+x;
+    S.dug[i] = Math.min(DIG_MAX, S.dug[i] + DIG_DEPTH*(1-d/r));
+  }
+  rebuildH(S);
+}
+
+// ===================== FISIKA =====================
+function flowPass(S){
+  const w = S.w, nw = S.nw, h = S.h;
+  nw.set(w);
+  for (let y=0;y<GH;y++){
+    const row = y*GW;
+    for (let x=0;x<GW;x++){
+      const i = row+x;
+      const wi = w[i];
+      if (wi <= 1.5e-4) continue;
+      const ti = h[i] + wi;
+      const iL = x>0 ? i-1 : i, iR = x<GW-1 ? i+1 : i;
+      const iU = y>0 ? i-GW : i, iD = y<GH-1 ? i+GW : i;
+      let dL = ti-(h[iL]+w[iL]); if(dL<0)dL=0;
+      let dR = ti-(h[iR]+w[iR]); if(dR<0)dR=0;
+      let dU = ti-(h[iU]+w[iU]); if(dU<0)dU=0;
+      let dD = ti-(h[iD]+w[iD]); if(dD<0)dD=0;
+      const sum = dL+dR+dU+dD;
+      if (sum <= 1e-9) continue;
+      let out = FLOW_K*sum;
+      if (out > wi) out = wi;
+      if (out <= 1e-6) continue;
+      nw[i] -= out;
+      if (dL>0) nw[iL] += out*dL/sum;
+      if (dR>0) nw[iR] += out*dR/sum;
+      if (dU>0) nw[iU] += out*dU/sum;
+      if (dD>0) nw[iD] += out*dD/sum;
+    }
+  }
+  S.w = nw; S.nw = w;
+}
+
+function step(S, dt){
+  dt = clamp(dt, 0, 0.05);
+  S.t += dt;
+  const tgt = S.drainOn ? 1 : 0;
+  if (Math.abs(S.carve - tgt) > 1e-4){
+    const d = Math.sign(tgt - S.carve) * Math.min(Math.abs(tgt - S.carve), dt*1.1);
+    S.carve += d;
+    rebuildH(S);
+  }
+  if (S.rain > 0){
+    const total = S.rain * S.rain * RAIN_COEF;
+    const V = total * dt;
+    const K = clamp(Math.round(V/0.03), 1, 400);
+    const add = V / K / CELL_AREA;
+    const r = S.rng;
+    for (let k=0;k<K;k++){
+      const x = (r()*RIVER0)|0, y = (r()*GH)|0;
+      S.w[y*GW+x] += add;
+    }
+  }
+  for (let p=0;p<PASSES;p++) flowPass(S);
+  for (let y=0;y<GH;y++){
+    for (let x=RIVER0;x<GW;x++){
+      const i = y*GW+x;
+      if (S.w[i] > 1e-6){ S.delivered += S.w[i]*CELL_AREA; S.w[i] = 0; }
+    }
+  }
+  for (let i=0;i<GW*GH;i++){
+    if (S.w[i] > W_CAP){
+      S.overflowed += (S.w[i]-W_CAP)*CELL_AREA;
+      S.w[i] = W_CAP;
+    }
+  }
+}
+
+// ===================== STATISTIK =====================
+function stats(S){
+  let pooled = 0, maxB = 0, submerged = 0;
+  const w = S.w, h = S.h;
+  for (let y=0;y<GH;y++){
+    for (let x=0;x<RIVER0;x++){
+      const i = y*GW+x;
+      const wi = w[i];
+      if (wi < 5e-4) continue;
+      const iL = x>0?i-1:i, iR = x<RIVER0-1?i+1:i, iU = y>0?i-GW:i, iD = y<GH-1?i+GW:i;
+      const ti = h[i] + wi;
+      let minT = h[iL]+w[iL];
+      let t2 = h[iR]+w[iR]; if (t2 < minT) minT = t2;
+      t2 = h[iU]+w[iU];     if (t2 < minT) minT = t2;
+      t2 = h[iD]+w[iD];     if (t2 < minT) minT = t2;
+      const stagnant = (ti - minT) < 0.006;
+      const dx = x-BASIN.x, dy = y-BASIN.y;
+      const inBasin = (dx*dx+dy*dy) < BASIN.r*BASIN.r;
+      const inChannel = (S.carve*S.chMask[i] > 0.35) || (S.dug[i] > 0.08) || (S.streamMask[i] > 0.5);
+      if (inBasin && wi > maxB && !inChannel) maxB = wi;
+      if (wi > POOL_W && stagnant && !inChannel) pooled += wi*CELL_AREA;
+    }
+  }
+  for (let k=0;k<S.houses.length;k++){
+    const hx = S.houses[k][0], hy = S.houses[k][1];
+    if (w[hy*GW+hx] > HOUSE_SUB_DEPTH) submerged++;
+  }
+  return {
+    pooled, maxB, submerged, houses: S.houses.length,
+    delivered: S.delivered, overflowed: S.overflowed,
+    genangan: pooled > 200,
+    banjir: pooled > BANJIR_VOL || submerged >= 2
+  };
+}
+
+function sampleT(S, gx, gy){
+  gx = clamp(gx,0,GW-1); gy = clamp(gy,0,GH-1);
+  const x0 = Math.min(GW-2, Math.floor(gx)), y0 = Math.min(GH-2, Math.floor(gy));
+  const fx = gx-x0, fy = gy-y0;
+  const T = i => S.h[i]+S.w[i];
+  const a = T(y0*GW+x0), b = T(y0*GW+x0+1), c = T((y0+1)*GW+x0), d = T((y0+1)*GW+x0+1);
+  return lerp(lerp(a,b,fx), lerp(c,d,fx), fy);
+}
+function gradT(S, gx, gy){
+  const e = 0.6;
+  return [ (sampleT(S,gx+e,gy)-sampleT(S,gx-e,gy))/(2*e),
+           (sampleT(S,gx,gy+e)-sampleT(S,gx,gy-e))/(2*e) ];
+}
+
+return { create, step, dig, stats, rebuildH, setDrain, setRain, sampleT, gradT,
+         GW, GH, CELL, CELL_AREA, RIVER0, BASIN, HILLS,
+         constants:{ DIG_MAX, BED_FALL } };
+})();
+
+/*__SIMCORE_END__*/
+</script>
+
+<script>
+(function(){
+"use strict";
+const C = SimCore;
+let S = C.create(7);
+let paused = false;
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const terr = document.createElement('canvas');
+terr.width = C.GW*C.CELL; terr.height = C.GH*C.CELL;
+const tctx = terr.getContext('2d');
+
+const elRain = $('rain'), elRainVal = $('rainVal'), elBtnDrain = $('btnDrain'),
+      elBtnReset = $('btnReset'), elBtnRand = $('btnRand'), elBtnPause = $('btnPause'),
+      elDeliv = $('stDeliv'), elPool = $('stPool'), elHouse = $('stHouse'),
+      elStatus = $('stStatus'), elVig = $('vignette'), elAlert = $('bigAlert'),
+      elToast = $('toast');
+const quotes = document.querySelectorAll('.q');
+
+const clamp = (v,a,b)=>v<a?a:(v>b?b:v);
+const lerp = (a,b,t)=>a+(b-a)*t;
+
+// ---------- render medan dasar ----------
+function ramp(v){
+  const stops = [[0.10,201,182,131],[0.85,166,189,110],[1.65,110,158,96],[2.45,74,122,88],[3.30,112,102,80]];
+  if (v <= stops[0][0]) return [stops[0][1],stops[0][2],stops[0][3]];
+  for (let k=1;k<stops.length;k++){
+    if (v <= stops[k][0]){
+      const t = (v-stops[k-1][0])/(stops[k][0]-stops[k-1][0]);
+      return [lerp(stops[k-1][1],stops[k][1],t), lerp(stops[k-1][2],stops[k][2],t), lerp(stops[k-1][3],stops[k][3],t)];
+    }
+  }
+  const s = stops[stops.length-1]; return [s[1],s[2],s[3]];
+}
+const CONTOUR_IVL = 0.25;   // interval garis kontur (m)
+function renderTerrain(){
+  const {GW,GH,CELL} = C;
+  const h = S.h, mask = S.chMask, dug = S.dug, carve = S.carve;
+  const IVL = CONTOUR_IVL;
+  // ---------- pita elevasi datar (peta kontur/hypsometric) ----------
+  for (let y=0;y<GH;y++){
+    for (let x=0;x<GW;x++){
+      const i = y*GW+x;
+      const hv = h[i];
+      let r,g,b;
+      if (x >= C.RIVER0){
+        const t2 = clamp(-hv/0.25, 0, 1);
+        r = 26+t2*10; g = 54+t2*8; b = 110+t2*22;
+      } else {
+        const band = Math.floor(hv/IVL);
+        const c = ramp((band+0.5)*IVL);
+        // bayangan sangat lembut: bukit tetap terasa, garis kontur tetap bersih
+        const iL = x>0?i-1:i, iR = x<GW-1?i+1:i, iU = y>0?i-GW:i, iD = y<GH-1?i+GW:i;
+        const sx = h[iR]-h[iL], sy = h[iD]-h[iU];
+        let sh = 0.62 + sx*0.88 + sy*1.2;
+        sh /= Math.sqrt(sx*sx*2.56 + sy*sy*2.56 + 1);
+        sh = 0.92 + clamp((sh-0.55)/0.8, 0, 1)*0.16;   // 0.92..1.08
+        r = c[0]*sh; g = c[1]*sh; b = c[2]*sh;
+        const smk = S.streamMask[i];
+        if (smk > 0.18){                     // jalur drainase existing: lembap gelap
+          const mm = Math.min(0.62, smk*0.9);
+          r = lerp(r,54,mm); g = lerp(g,86,mm); b = lerp(b,78,mm);
+        }
+        const cm = carve*mask[i];
+        if (cm > 0.22){                       // saluran beton
+          const m = Math.min(1,(cm-0.22)*1.6)*0.75;
+          r = lerp(r,150,m); g = lerp(g,155,m); b = lerp(b,162,m);
+        }
+        if (dug[i] > 0.02){                   // galian tanah
+          const m = Math.min(0.8, dug[i]*2.2);
+          r = lerp(r,96,m); g = lerp(g,74,m); b = lerp(b,52,m);
+        }
+      }
+      tctx.fillStyle = 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';
+      tctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+    }
+  }
+  // ---------- garis kontur (marching squares) ----------
+  for (let L=0; L<=4.0+1e-9; L+=IVL){
+    const isIndex = Math.abs(L-Math.round(L)) < 1e-9;   // kontur indeks: 0,1,2,3,4 m
+    tctx.lineWidth = isIndex ? 1.8 : 0.8;
+    tctx.strokeStyle = isIndex ? 'rgba(88,60,24,0.85)' : 'rgba(110,84,44,0.42)';
+    tctx.beginPath();
+    const mids = isIndex ? [] : null;
+    let seg = 0;
+    for (let y=0;y<GH-1;y++){
+      const row=y*GW, row2=(y+1)*GW;
+      for (let x=0;x<C.RIVER0-1;x++){
+        const c0=h[row+x], c1=h[row+x+1], c2=h[row2+x], c3=h[row2+x+1];
+        let cs=0;
+        if(c0>L)cs|=8; if(c1>L)cs|=4; if(c2>L)cs|=2; if(c3>L)cs|=1;
+        if(cs===0||cs===15) continue;
+        const px=x*CELL, py=y*CELL;
+        const tA = c1!==c0 ? (L-c0)/(c1-c0) : 0.5;
+        const tR = c3!==c1 ? (L-c1)/(c3-c1) : 0.5;
+        const tD = c3!==c2 ? (L-c2)/(c3-c2) : 0.5;
+        const tE = c2!==c0 ? (L-c0)/(c2-c0) : 0.5;
+        const ax=px+tA*CELL, ay=py;
+        const bx=px+CELL, by=py+tR*CELL;
+        const dx=px+tD*CELL, dy=py+CELL;
+        const ex=px, ey=py+tE*CELL;
+        let mx=null, my=null;
+        const line=(x1,y1,x2,y2)=>{ tctx.moveTo(x1,y1); tctx.lineTo(x2,y2);
+          if(mx===null){ mx=(x1+x2)/2; my=(y1+y2)/2; } };
+        switch(cs){
+          case 1:  line(bx,by,dx,dy); break;
+          case 2:  line(ex,ey,dx,dy); break;
+          case 3:  line(ex,ey,bx,by); break;
+          case 4:  line(ax,ay,bx,by); break;
+          case 5:  line(ax,ay,dx,dy); break;
+          case 6:  line(ax,ay,bx,by); line(ex,ey,dx,dy); break;
+          case 7:  line(ax,ay,ex,ey); break;
+          case 8:  line(ax,ay,ex,ey); break;
+          case 9:  line(ax,ay,ex,ey); line(bx,by,dx,dy); break;
+          case 10: line(ax,ay,dx,dy); break;
+          case 11: line(ax,ay,bx,by); break;
+          case 12: line(ex,ey,bx,by); break;
+          case 13: line(ex,ey,dx,dy); break;
+          case 14: line(bx,by,dx,dy); break;
+        }
+        seg++;
+        if (isIndex && seg % 80 === 0 && mids.length < 5 && mx !== null){
+          mids.push([mx, my]);
+        }
+      }
+    }
+    tctx.stroke();
+    if (isIndex && mids.length){                 // label elevasi pada kontur indeks
+      tctx.font = '700 9px system-ui, sans-serif';
+      tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+      for (let k=0;k<mids.length;k++){
+        tctx.lineWidth = 3;
+        tctx.strokeStyle = 'rgba(246,240,220,0.92)';
+        tctx.strokeText(L+' m', mids[k][0], mids[k][1]);
+        tctx.fillStyle = '#5e4014';
+        tctx.fillText(L+' m', mids[k][0], mids[k][1]);
+      }
+    }
+  }
+  S.dirty = false;
+}
+
+// ---------- air ----------
+const waterStyles = [], deepStyles = [];
+for (let k=0;k<=26;k++){
+  const a = 0.14 + k*0.028;
+  waterStyles.push('rgba(52,136,235,'+a.toFixed(3)+')');
+  deepStyles.push('rgba(96,170,248,'+a.toFixed(3)+')');
+}
+function waterStyle(w){
+  const a = clamp(0.14 + w*5.2, 0.14, 0.87);
+  const k = Math.round((a-0.14)/0.028);
+  return (w > 0.12 ? deepStyles : waterStyles)[k];
+}
+function drawWater(){
+  const {GW,GH,CELL} = C;
+  const w = S.w;
+  for (let y=0;y<GH;y++){
+    const row = y*GW;
+    for (let x=0;x<C.RIVER0;x++){
+      const wi = w[row+x];
+      if (wi < 0.0008) continue;
+      ctx.fillStyle = waterStyle(wi);
+      ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+    }
+  }
+}
+function drawRiver(){
+  const t = S.t;
+  for (let y=0;y<C.GH;y++){
+    for (let x=C.RIVER0;x<C.GW;x++){
+      const ph = Math.sin((x*0.9 + y*1.7)*0.55 + t*2.4);
+      ctx.fillStyle = 'rgb('+(56+ph*14|0)+','+(120+ph*14|0)+','+(208+ph*16|0)+')';
+      ctx.fillRect(x*C.CELL, y*C.CELL, C.CELL, C.CELL);
+    }
+  }
+}
+
+// ---------- partikel aliran ----------
+const parts = [];
+function spawnPart(p){
+  p.x = 1 + Math.random()*(C.RIVER0-2);
+  p.y = 1 + Math.random()*(C.GH-2);
+  p.vx = 0; p.vy = 0;
+}
+for (let k=0;k<380;k++){ const p = {}; spawnPart(p); parts.push(p); }
+function drawParticles(dt){
+  const V = 600;
+  for (const p of parts){
+    if (!paused){
+      const g = C.gradT(S, p.x, p.y);
+      let tx = -g[0]*V, ty = -g[1]*V;
+      const sp = Math.hypot(tx,ty);
+      if (sp > 15){ tx = tx/sp*15; ty = ty/sp*15; }
+      p.vx = lerp(p.vx, tx, 0.22) + (Math.random()-0.5)*1.4;
+      p.vy = lerp(p.vy, ty, 0.22) + (Math.random()-0.5)*1.4;
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      if (p.x < 0.5 || p.y < 0.5 || p.x > C.RIVER0-0.5 || p.y > C.GH-0.5) spawnPart(p);
+    }
+    ctx.fillStyle = 'rgba(190,228,255,0.55)';
+    ctx.fillRect(p.x*C.CELL-1, p.y*C.CELL-1, 2.4, 2.4);
+  }
+}
+
+// ---------- tetes hujan (riak) ----------
+const rings = [];
+function drawSplashes(dt){
+  if (!paused && S.rain > 0){
+    let n = Math.min(7, S.rain*0.07 + (Math.random()<S.rain/160?1:0));
+    for (let k=0;k<n;k++){
+      rings.push({ x: Math.random()*C.RIVER0*C.CELL, y: Math.random()*C.GH*C.CELL, r: 1, a: 0.75 });
+    }
+  }
+  ctx.lineWidth = 1.2;
+  for (let k=rings.length-1;k>=0;k--){
+    const rg = rings[k];
+    if (!paused){ rg.r += 30*dt; rg.a -= 2.4*dt; }
+    if (rg.a <= 0){ rings.splice(k,1); continue; }
+    ctx.strokeStyle = 'rgba(220,240,255,'+rg.a.toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI*2); ctx.stroke();
+  }
+  if (rings.length > 400) rings.splice(0, rings.length-400);
+}
+
+// ---------- rumah ----------
+function drawHouses(){
+  const w = S.w;
+  for (const [hx,hy] of S.houses){
+    const px = hx*C.CELL+4, py = hy*C.CELL+4;
+    const submerged = w[hy*C.GW+hx] > 0.06;
+    ctx.save();
+    ctx.translate(px, py);
+    if (submerged) ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#e9dab2';
+    ctx.fillRect(-5, -4, 10, 8);
+    ctx.fillStyle = '#b2593c';
+    ctx.beginPath(); ctx.moveTo(-6,-4); ctx.lineTo(6,-4); ctx.lineTo(0,-9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8c4030';
+    ctx.fillRect(-1.2, -4, 2.4, 5);
+    if (submerged){
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(255,80,99,0.95)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 2, 9+Math.sin(S.t*3)*1.5, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- label ----------
+function roundRectPath(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+function pill(c, cx, cy, text, bg, fg, border, font){
+  c.save();
+  c.font = font || '700 12px system-ui, sans-serif';
+  const w = c.measureText(text).width + 14, h = 22;
+  const x = Math.round(cx - w/2), y = Math.round(cy);
+  roundRectPath(c, x, y, w, h, 10);
+  c.fillStyle = bg || 'rgba(8,14,26,.82)';
+  c.fill();
+  if (border){ c.strokeStyle = border; c.lineWidth = 1.4; c.stroke(); }
+  c.fillStyle = fg || '#eaf4ff';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(text, x+w/2, y+h/2+0.5);
+  c.restore();
+}
+let mouseCell = null;
+function drawLabels(st){
+  const fS = '700 10.5px system-ui, sans-serif';
+  pill(ctx, 80, 10, '⛰️ HULU — daerah tinggi', 'rgba(8,14,26,.82)', '#dceaff', 'rgba(120,160,220,.55)');
+  pill(ctx, 920, 10, '🌊 HILIR', 'rgba(8,14,26,.82)', '#cfe6ff', 'rgba(80,140,240,.6)');
+  for (let k=0;k<C.HILLS.length;k++){          // label bukit
+    const hl = C.HILLS[k];
+    pill(ctx, hl.x*8, hl.y*8, '⛰️ '+hl.n, 'rgba(8,14,26,.55)', '#dfe9d8', 'rgba(125,155,115,.5)', fS);
+  }
+  pill(ctx, 150, 246, '🏞️ Lembah', 'rgba(8,14,26,.55)', '#d3ead0', 'rgba(125,155,115,.5)', fS);
+  pill(ctx, 405, 376, '🕳️ Cekungan · permukiman', 'rgba(8,14,26,.7)', '#e8dcc0', 'rgba(200,170,90,.5)');
+  if (S.carve > 0.6){
+    pill(ctx, 660, 312, '🛣️ saluran drainase (normalisasi)', 'rgba(8,14,26,.82)', '#cfe3f5', 'rgba(150,165,180,.6)');
+  } else {
+    pill(ctx, 520, 282, '💧 drainase existing', 'rgba(8,14,26,.72)', '#bfe3d8', 'rgba(90,150,130,.6)', fS);
+  }
+  if (st && st.genangan && !st.banjir){
+    const pulse = 1 + Math.sin(S.t*4)*0.05;
+    ctx.save();
+    ctx.translate(400, 214); ctx.scale(pulse, pulse);
+    pill(ctx, 0, -11, '⚠️ GENANGAN', 'rgba(50,32,8,.9)', '#ffcf87', 'rgba(255,180,84,.9)', '800 13px system-ui, sans-serif');
+    ctx.restore();
+  }
+  if (mouseCell){
+    const i = mouseCell[1]*C.GW + Math.round(mouseCell[0]);
+    const htxt = (S.h[i]||0).toFixed(2);
+    const wtxt = (S.w[i]||0).toFixed(2);
+    pill(ctx, 130, 508, '📡 elevasi '+htxt+' m · genangan '+wtxt+' m', 'rgba(8,14,26,.8)', '#bfd4f0');
+  }
+}
+
+// ---------- HUD & pesan ----------
+let toastTimer = null;
+function toast(msg){
+  elToast.textContent = msg;
+  elToast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>elToast.classList.remove('show'), 4200);
+}
+let fPool=false, fDrain=false, fDig=false, fBanjir=false;
+let lastDelivered = 0, rate = 0, statAcc = 0, lastSt = null;
+function fmt(v){ return Math.round(v).toLocaleString('id-ID'); }
+function updateHUD(dt){
+  rate = lerp(rate, (S.delivered-lastDelivered)/Math.max(dt,0.01), 0.25);
+  lastDelivered = S.delivered;
+  const st = C.stats(S);
+  lastSt = st;
+  elDeliv.textContent = fmt(st.delivered)+' m³';
+  elPool.textContent = fmt(st.pooled)+' m³';
+  elHouse.textContent = st.submerged+'/'+st.houses;
+  let active = 2;
+  if (st.banjir) active = 3;
+  else if (st.genangan) active = 3;
+  else if (S.drainOn && rate > 1) active = 4;
+  else if (S.drainOn) active = 1;
+  quotes.forEach(q=>q.classList.toggle('active', +q.dataset.s===active));
+  if (st.genangan && !fPool && !S.drainOn && S.rain>0){
+    fPool = true; toast('⚠️ Genangan terbentuk — air kehabisan jalur terarah.');
+  }
+  if (st.banjir && !fBanjir){
+    fBanjir = true;
+    if (S.drainOn) toast('⚠️ Hujan melampaui kapasitas saluran — genangan tetap terbentuk.');
+  }
+  if (!st.banjir && fBanjir){ fBanjir = false; }
+  if (st.banjir && S.drainOn){
+    $('alertTitle').textContent = '🚨 BANJIR! Hujan melampaui kapasitas saluran';
+    $('alertSub').textContent = 'Turunkan intensitas hujan — atau perdalam/rapikan jalur dengan menggali saluran tambahan';
+  } else if (st.banjir){
+    $('alertTitle').textContent = '🚨 BANJIR! Air menemukan ruangnya sendiri';
+    $('alertSub').textContent = 'Nyalakan 🛣️ saluran drainase — atau gali jalur dari genangan menuju sungai (hilir)';
+  }
+  elAlert.classList.toggle('on', st.banjir);
+  elVig.classList.toggle('on', st.banjir);
+  elStatus.textContent = st.banjir ? '🚨 BANJIR' : (st.genangan ? '⚠️ GENANGAN' : '✅ NORMAL');
+  elStatus.style.background = st.banjir ? 'rgba(255,80,99,.16)' : (st.genangan ? 'rgba(255,180,84,.16)' : 'rgba(66,211,146,.14)');
+  elStatus.style.color = st.banjir ? '#ff7a8c' : (st.genangan ? '#ffcf87' : '#6fe3b2');
+  elStatus.style.border = '1px solid ' + (st.banjir ? 'rgba(255,80,99,.5)' : (st.genangan ? 'rgba(255,180,84,.5)' : 'rgba(66,211,146,.4)'));
+}
+
+// ---------- interaksi ----------
+elRain.addEventListener('input', ()=>{ C.setRain(S, +elRain.value); elRainVal.textContent = elRain.value+'%'; });
+function toggleDrain(){
+  C.setDrain(S, !S.drainOn);
+  elBtnDrain.classList.toggle('on', S.drainOn);
+  elBtnDrain.querySelector('.st').textContent = S.drainOn ? '✓ ON' : '⚠ OFF';
+  if (S.drainOn && !fDrain){ fDrain = true; toast('🛣️ Saluran drainase dibangun — air kini punya jalur khusus menuju hilir.'); }
+  if (!S.drainOn){ fPool = false; toast('💥 Saluran drainase dibongkar — mari lihat air mencari ruangnya sendiri…'); }
+}
+elBtnDrain.addEventListener('click', toggleDrain);
+function resetSim(keepPrefs){
+  const r = S.rain, d = S.drainOn;
+  S = C.create(S.seed);
+  S.rain = r; S.drainOn = d;
+  fPool = fDrain = fDig = fBanjir = false;
+  lastDelivered = 0; rate = 0;
+  parts.forEach(spawnPart);
+  rings.length = 0;
+}
+elBtnReset.addEventListener('click', ()=>resetSim(true));
+elBtnRand.addEventListener('click', ()=>{
+  const r = S.rain, d = S.drainOn;
+  S = C.create((Math.random()*1e9)|0 + 1);
+  S.rain = r; S.drainOn = d;
+  fPool = fDrain = fDig = fBanjir = false;
+  lastDelivered = 0; rate = 0;
+  parts.forEach(spawnPart);
+  rings.length = 0;
+  toast('🎲 Medan baru dihasilkan.');
+});
+function togglePause(){
+  paused = !paused;
+  elBtnPause.textContent = paused ? '▶️ Lanjut' : '⏸️ Jeda';
+}
+elBtnPause.addEventListener('click', togglePause);
+window.addEventListener('keydown', e=>{
+  if (e.code === 'Space'){ e.preventDefault(); togglePause(); }
+  else if (e.key === 'd' || e.key === 'D') toggleDrain();
+  else if (e.key === 'r' || e.key === 'R') resetSim(true);
+});
+
+// gali saluran dengan klik-geser
+let digging = false, lastDig = null;
+function cellFromEvent(e){
+  const rect = cv.getBoundingClientRect();
+  const gx = (e.clientX-rect.left)/rect.width*C.GW;
+  const gy = (e.clientY-rect.top)/rect.height*C.GH;
+  return [gx, gy];
+}
+cv.addEventListener('pointerdown', e=>{
+  digging = true;
+  const c = cellFromEvent(e);
+  C.dig(S, c[0], c[1]);
+  lastDig = c;
+  cv.setPointerCapture(e.pointerId);
+  if (!fDig){ fDig = true; toast('⛏️ Anda menggali jalur sendiri — air akan mengikuti jalur terendah menuju hilir.'); }
+});
+cv.addEventListener('pointermove', e=>{
+  mouseCell = cellFromEvent(e);
+  if (!digging) return;
+  const c = cellFromEvent(e);
+  if (lastDig){
+    const d = Math.hypot(c[0]-lastDig[0], c[1]-lastDig[1]);
+    const steps = Math.max(1, Math.ceil(d/0.5));
+    for (let k=1;k<=steps;k++) C.dig(S, lerp(lastDig[0],c[0],k/steps), lerp(lastDig[1],c[1],k/steps));
+  }
+  lastDig = c;
+});
+const endDig = ()=>{ digging = false; lastDig = null; };
+cv.addEventListener('pointerup', endDig);
+cv.addEventListener('pointercancel', endDig);
+cv.addEventListener('pointerleave', ()=>{ mouseCell = null; });
+
+// ---------- loop utama ----------
+let lastTs = 0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt = clamp((ts-lastTs)/1000 || 0.016, 0.001, 0.05);
+  lastTs = ts;
+  if (!paused) C.step(S, dt);
+  if (S.dirty) renderTerrain();
+  ctx.drawImage(terr, 0, 0);
+  drawRiver();
+  drawWater();
+  drawParticles(paused ? 0 : dt);
+  drawSplashes(paused ? 0 : dt);
+  drawHouses();
+  statAcc += dt;
+  if (statAcc > 0.2){ updateHUD(statAcc); statAcc = 0; }
+  drawLabels(lastSt);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
